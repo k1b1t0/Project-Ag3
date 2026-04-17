@@ -1,0 +1,41 @@
+services:
+  piston:
+    image: ghcr.io/engineer-man/piston
+    container_name: piston
+    privileged: true
+    ports:
+      - "2000:2000"
+    volumes:
+      # Lưu trữ các package đã cài (như Python 3.10) để các lần chạy sau không phải cài lại
+      - piston_packages:/piston/packages
+    tmpfs:
+      - /tmp:exec
+    networks:
+      - eval_net
+
+  runner:
+    build: .
+    environment:
+      # Lấy giá trị từ file .env
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - GEMINI_MODEL=${GEMINI_MODEL}
+      - HF_TOKEN=${HF_TOKEN}
+      - LANGCHAIN_TRACING_V2=${LANGCHAIN_TRACING_V2}
+      - LANGCHAIN_API_KEY=${LANGCHAIN_API_KEY}
+      - LANGCHAIN_PROJECT=${LANGCHAIN_PROJECT}
+      # Sử dụng tên service 'piston' thay vì localhost
+      - PISTON_API_URL=http://piston:2000
+    volumes:
+      # Mount thư mục hiện tại vào container để xuất kết quả file results.jsonl ra host
+      - .:/app
+    depends_on:
+      - piston
+    networks:
+      - eval_net
+
+networks:
+  eval_net:
+    driver: bridge
+
+volumes:
+  piston_packages:
