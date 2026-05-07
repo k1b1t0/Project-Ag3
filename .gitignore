@@ -2,6 +2,8 @@ __pycache__/
 **/__pycache__/
 *.pyc
 .env
+.venv/
+.uv/
 
 # Individual files
 api_models.txt

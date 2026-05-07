@@ -28,3 +28,4 @@ NUM_TASKS = 1
 # System Settings
 TASK_FILE = os.path.join(BASE_DIR, "data", "sample_tasks.json")
 SKILL_FILE = os.path.join(BASE_DIR, ".agent", "skills", "python-code-generation", "SKILL.md")
+SKILL_PATH = os.path.basename(os.path.dirname(SKILL_FILE))

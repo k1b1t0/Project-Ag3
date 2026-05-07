@@ -27,8 +27,9 @@ services:
       # Sử dụng tên service 'piston' thay vì localhost
       - PISTON_API_URL=http://piston:2000
     volumes:
-      # Mount thư mục hiện tại vào container để xuất kết quả file results.jsonl ra host
+      # Mount current dir to /app, but keep .venv separate from host to avoid arch conflicts
       - .:/app
+      - /app/.venv
     depends_on:
       - piston
     networks:

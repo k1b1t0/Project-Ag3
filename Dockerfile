@@ -1,15 +1,25 @@
-FROM python:3.11-slim
+# Use astral-sh/uv image for best performance
+FROM ghcr.io/astral-sh/uv:latest AS uv
+
+# Final stage
+FROM python:3.13-slim
+
+# Copy uv from its image
+COPY --from=uv /uv /uvx /bin/
 
 WORKDIR /app
 
-# Copy the requirements file into the container
-COPY requirements.txt .
+# Enable bytecode compilation
+ENV UV_COMPILE_BYTECODE=1
 
-# Install dependencies (this ensures host machine stays clean)
-RUN pip install --no-cache-dir -r requirements.txt
+# Copy only dependency files first to leverage Docker cache
+COPY pyproject.toml uv.lock ./
+
+# Install dependencies (without installing the project itself)
+RUN uv sync --frozen --no-cache
 
 # Copy the rest of the project
 COPY . .
 
-# Entrypoint allowing us to pass args like --limit and --runs
-ENTRYPOINT ["python", "main.py"]
+# Entrypoint using uv run
+ENTRYPOINT ["uv", "run", "main.py"]

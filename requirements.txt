@@ -1,7 +1,0 @@
-google-genai
-requests
-langsmith
-datasets
-python-dotenv
-tqdm
-pydantic

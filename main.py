@@ -2,7 +2,7 @@ import json
 import os
 import time
 from datetime import datetime, timezone
-from config import RUNS_PER_TASK, RESULTS_DIR, MODEL_NAME
+
 from data.loader import load_tasks
 from agent.runner import run_agent_for_task
 from evaluation.spec_eval import evaluate_specification
@@ -11,8 +11,10 @@ from evaluation.connection_eval import evaluate_connecting
 from evaluation.execution_eval import evaluate_execution
 from evaluation.evaluation_eval import evaluate_task
 from schemas.models import RunLog, SummaryReport, SummaryAggregate, SummaryFailureAttribution
+from evaluation.reporter import print_evaluation_report
 from tqdm import tqdm
 import requests
+from config import RUNS_PER_TASK, RESULTS_DIR, MODEL_NAME, SKILL_PATH
 
 def init_piston():
     piston_url = os.environ.get("PISTON_API_URL", "http://localhost:2000")
@@ -98,6 +100,9 @@ def main():
         f.write(summary.model_dump_json(indent=2))
         
     print(f"\nEvaluation complete. Summary saved to {summary_path}")
+    
+    # 4. Print Report
+    print_evaluation_report(summary)
 
 def generate_summary(evaluations) -> SummaryReport:
     n_tasks = len(evaluations)
@@ -132,8 +137,8 @@ def generate_summary(evaluations) -> SummaryReport:
         accuracy_mean=total_acc / n_tasks,
         consistency_mean=total_cons / n_tasks,
         pass_at_1_mean=total_pass1 / n_tasks,
-        pass_at_3_mean=total_pass3 / n_tasks,
-        pass_at_5_mean=total_pass5 / n_tasks
+        pass_at_3_mean=0.0,
+        pass_at_5_mean=0.0
     )
     
     fail_attr = SummaryFailureAttribution(
@@ -146,7 +151,7 @@ def generate_summary(evaluations) -> SummaryReport:
     
     return SummaryReport(
         run_date=datetime.now(timezone.utc).isoformat(),
-        skill_path="SKILL.md",
+        skill_path=SKILL_PATH,
         n_tasks=n_tasks,
         n_runs_each=RUNS_PER_TASK,
         model=MODEL_NAME,
