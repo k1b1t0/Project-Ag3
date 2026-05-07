@@ -1,59 +1,38 @@
-# HumanEval AI Agent Test Runner
+# AI Evaluation Framework (5-Layer Architecture)
 
-A robust Python framework to evaluate AI Code Generation agents (like Gemini) against the OpenAI HumanEval dataset. It uses a self-hosted Docker container with the Piston API to securely run generated Python code, while LangSmith monitors and logs prompt traces, LLM outputs, and sandbox results.
+Đây là framework đánh giá toàn diện dành cho các AI Agent sinh code (ví dụ: Gemini, Gemma), sử dụng tập dữ liệu LiveCodeBench. Framework sẽ tự động yêu cầu AI giải bài, sau đó chấm điểm code an toàn thông qua một môi trường độc lập (Piston API).
 
-## Prerequisites
+## 5 Lớp Đánh Giá
 
-- [Docker](https://docs.docker.com/get-docker/) installed.
-- **Gemini API Key**: Yes, you need to obtain an API Key from Google AI Studio. You can get one here: [Google AI Studio](https://aistudio.google.com/app/apikey).
-- **LangSmith Tracing (Optional but highly recommended)**: Sign up at [LangSmith](https://smith.langchain.com/) to get an API key for observability.
+1. **Specification** (`spec_eval.py`): Đánh giá chất lượng của prompt/yêu cầu.
+2. **Design** (`design_eval.py`): Đánh giá cách AI lên kế hoạch giải quyết bài toán trước khi code.
+3. **Execution** (`execution_eval.py`): Chấm điểm code trực tiếp bằng các bộ test cases (Pass@K).
+4. **Connecting** (`connection_eval.py`): Đánh giá mức độ bám sát kế hoạch lúc code.
+5. **Evaluation** (`evaluation_eval.py`): Tổng hợp điểm và phân loại nguyên nhân lỗi.
 
-## Project Structure
+## Tính Năng Nổi Bật
 
-```text
-/
-├── .env.example             # Template for API keys and configurations
-├── setup_piston.sh          # Script to initialize Piston Docker setup
-├── requirements.txt         # Python dependencies
-├── runner.py                # Main test runner script
-└── .agent/skills/code-generation-mock/
-    └── Skill.md             # The System Prompt guiding the AI agent
-```
+- **Thực thi an toàn**: Code sinh ra được chạy cách ly trong Docker (Piston), tránh rủi ro bảo mật cho máy chủ.
+- **Tự động hóa hoàn toàn**: Framework tự động cấu hình môi trường, cài đặt Python 3.11 vào Piston mà không cần thao tác tay.
+- **Tối ưu tốc độ**: Dữ liệu tải từ HuggingFace được cache lại (`data/fetched_tasks.json`) để không bị block hoặc tải lại nhiều lần.
 
-## Setup Instructions
+## Hướng Dẫn Sử Dụng
 
-**1. Cấu hình biến môi trường**
-Copy file `.env.example` thành `.env` và nhập API Keys của bạn vào:
+### 1. Cấu hình
+Tạo file `.env` từ file mẫu và điền API key của bạn:
 ```bash
 cp .env.example .env
 ```
-_(Hãy chắc chắn là bạn đã set `GEMINI_API_KEY`)_
+*(Đảm bảo đã điền `GEMINI_API_KEY` và cấu hình model mong muốn)*
 
-**2. Khơi chạy hệ thống**
-Hệ thống sử dụng Docker Compose bao gồm 2 services:
-1. `piston` (chứa execution engine - tự quản lý ngôn ngữ qua disk volume).
-2. `runner` (chạy script Python cô lập không rác máy).
-
-Để chạy Evaluation, sử dụng câu lệnh:
-
+### 2. Chạy Framework
+Mọi thứ (bao gồm Piston và Agent) đã được gói gọn trong Docker. Chỉ cần chạy lệnh:
 ```bash
-docker compose run runner --limit 10 --runs 5
+docker-compose up --build
 ```
 
-- `--limit`: Số lượng task test (Mặc định: 10).
-- `--runs`: Số lần làm đối với mỗi test case.
-
-**Output:**
-The script will log progress in the terminal and write structured results to `results.jsonl`. Each record includes:
-- `task_id` (e.g. `HumanEval/0`)
-- `run_idx` (0-4 if runs=5)
-- `passed` (True/False)
-- `error_type` (e.g., RuntimeError, NetworkError)
-- `exit_code`
-
-You can later aggregate `results.jsonl` to calculate exact Pass@k metrics.
-
-## Observability
-
-All API calls to Gemini and the execution steps inside Piston are decorated with `@traceable`. 
-If `LANGCHAIN_TRACING_V2=true` in your `.env` file, all requests will be transparently logged to your LangSmith project (`humaneval-eval`). You'll be able to inspect exact prompts sent to the LLM, raw code extracted, and container execution outcomes.
+**Quá trình hoạt động:**
+1. Khởi động server Piston và tự động cài Python 3.11.
+2. Tải bài tập (nếu chưa cache), gọi AI giải bài.
+3. Code được Piston chấm tự động.
+4. Log chi tiết và code được lưu tại `eval_logs/`. Kết quả tổng quan lưu tại `eval_results/summary.json`.

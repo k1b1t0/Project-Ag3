@@ -1,7 +1,20 @@
-logs/
-
-results.jsonl
-
 __pycache__/
+**/__pycache__/
 *.pyc
 .env
+
+# Individual files
+api_models.txt
+explain.md
+Walkthrough.md
+data/fetched_tasks.json
+
+# Keep folder structure but ignore all files inside
+eval_logs/codes/*
+!eval_logs/codes/.gitkeep
+eval_logs/evaluations/*
+!eval_logs/evaluations/.gitkeep
+eval_logs/runs/*
+!eval_logs/runs/.gitkeep
+eval_results/*
+!eval_results/.gitkeep

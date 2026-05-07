@@ -15,6 +15,7 @@ services:
 
   runner:
     build: .
+    container_name: eval
     environment:
       # Lấy giá trị từ file .env
       - GEMINI_API_KEY=${GEMINI_API_KEY}
