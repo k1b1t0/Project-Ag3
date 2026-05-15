@@ -16,43 +16,12 @@ from tqdm import tqdm
 import requests
 from config import RUNS_PER_TASK, RESULTS_DIR, MODEL_NAME, SKILL_PATH
 
-def init_piston():
-    piston_url = os.environ.get("PISTON_API_URL", "http://localhost:2000")
-    print(f"Waiting for Piston API at {piston_url}...")
-    
-    # Wait for Piston to be ready
-    while True:
-        try:
-            res = requests.get(f"{piston_url}/api/v2/runtimes", timeout=2)
-            if res.status_code == 200:
-                break
-        except requests.exceptions.RequestException:
-            pass
-        time.sleep(1)
-        
-    print("Piston API is ready. Installing Python 3.11.0...")
-    
-    try:
-        res = requests.post(
-            f"{piston_url}/api/v2/packages",
-            json={"language": "python", "version": "3.11.0"},
-            timeout=30
-        )
-        if res.status_code == 200:
-            print("Python 3.11.0 installed successfully on Piston.")
-        elif res.status_code == 500 and "Already installed" in res.text:
-            print("Python 3.11.0 is already installed on Piston.")
-        else:
-            print(f"Piston package install returned status {res.status_code}: {res.text}")
-    except Exception as e:
-        print(f"Failed to install python on Piston: {e}")
+
 
 def main():
     print("="*50)
     print("       AI AGENT EVALUATION (5-LAYER FRAMEWORK)    ")
     print("="*50)
-    
-    init_piston()
     
     tasks = load_tasks()
     if not tasks:
@@ -83,6 +52,10 @@ def main():
                 passed = summary.tests_passed
                 total = summary.tests_total
                 tqdm.write(f"  -> Run {run_id}/{RUNS_PER_TASK} Success! Passed {passed}/{total} test cases.")
+                
+            if run_id < RUNS_PER_TASK:
+                tqdm.write("  -> Waiting 15s before next run to avoid API rate limit...")
+                time.sleep(15)
                 
         # 2. Evaluate all 5 layers
         spec_eval = evaluate_specification(task)

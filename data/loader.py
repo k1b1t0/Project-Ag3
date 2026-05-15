@@ -18,38 +18,36 @@ def load_tasks():
             return [Task.model_validate(t) for t in data]
             
     print("Fetching dataset from HuggingFace...")
-    ds = load_dataset("livecodebench/code_generation", split="test", streaming=True)
+    ds = load_dataset("SWE-bench/SWE-bench", split="test", streaming=True)
     
     tasks = []
-    # Fetch NUM_TASKS tasks (skip first item)
+    # Fetch NUM_TASKS tasks
     for idx, row in enumerate(ds):
         if idx >= NUM_TASKS:
             break
             
-        tests = []
         try:
-            tests.extend(json.loads(row.get("public_test_cases", "[]")))
-        except Exception as e:
-            print(f"Error parsing public test cases: {e}")
+            fail_to_pass = json.loads(row.get("FAIL_TO_PASS", "[]"))
+        except:
+            fail_to_pass = []
             
         try:
-            tests.extend(json.loads(row.get("private_test_cases", "[]")))
-        except Exception as e:
-            print(f"Error parsing private test cases: {e}")
-            
-        test_cases = []
-        for t in tests:
-            test_cases.append(TestCase(
-                stdin=t.get("input", ""),
-                expected=t.get("output", "").strip()
-            ))
+            pass_to_pass = json.loads(row.get("PASS_TO_PASS", "[]"))
+        except:
+            pass_to_pass = []
             
         tasks.append(Task(
-            task_id=f"lcb_{idx}",
-            question_id=row["question_id"],
-            problem=row["question_content"],
-            difficulty=row.get("difficulty", "unknown"),
-            test_cases=test_cases
+            task_id=row["instance_id"],
+            question_id=row["instance_id"],
+            repo=row["repo"],
+            base_commit=row["base_commit"],
+            version=row.get("version", "3.9"),
+            environment_setup_commit=row.get("environment_setup_commit", ""),
+            test_patch=row.get("test_patch", ""),
+            problem=row.get("problem_statement", ""),
+            difficulty="unknown",
+            fail_to_pass=fail_to_pass,
+            pass_to_pass=pass_to_pass
         ))
         
     with open(CACHE_FILE, "w") as f:

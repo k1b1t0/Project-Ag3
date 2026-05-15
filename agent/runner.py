@@ -77,51 +77,90 @@ def run_agent_for_task(task: Task, run_id: int):
         error_type = "runtime_error"
         print(f"Error in agent run: {e}")
 
-    # 3. Execution - Test against all test cases
+    # 3. Execution - Test via Docker
     test_results = []
     final_status = "done"
     
-    for tc in tqdm(task.test_cases, desc=f"Testing Run {run_id}", leave=False):
-        stdin = tc.stdin
-        expected = tc.expected
+    import tempfile
+    import subprocess
+    
+    # Try to extract diff if wrapped in markdown
+    patch_text = final_code
+    if "```diff" in patch_text:
+        patch_text = patch_text.split("```diff")[1].split("```")[0].strip()
+    elif "```patch" in patch_text:
+        patch_text = patch_text.split("```patch")[1].split("```")[0].strip()
+    elif "```" in patch_text:
+        patch_text = patch_text.split("```")[1].split("```")[0].strip()
+        if patch_text.startswith("python"):
+            patch_text = patch_text[6:].strip()
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        test_patch_path = os.path.join(tmpdir, "test.patch")
+        agent_patch_path = os.path.join(tmpdir, "agent.patch")
+        with open(test_patch_path, "w") as f:
+            f.write(task.test_patch)
+        with open(agent_patch_path, "w") as f:
+            f.write(patch_text)
+            
+        # Very basic test setup, actual SWE-bench uses complex env setup
+        test_files_str = " ".join(task.fail_to_pass)
+        dockerfile_content = f"""
+FROM python:{task.version}
+RUN apt-get update && apt-get install -y git && rm -rf /var/lib/apt/lists/*
+RUN git clone https://github.com/{task.repo} /app
+WORKDIR /app
+RUN git checkout {task.base_commit}
+COPY test.patch /app/test.patch
+RUN git apply /app/test.patch || echo "Test patch applied with errors"
+COPY agent.patch /app/agent.patch
+RUN git apply /app/agent.patch || echo "Agent patch applied with errors"
+RUN pip install pytest || true
+RUN pip install -e . || pip install . || true
+CMD ["pytest", "-v", {', '.join(['"' + t + '"' for t in task.fail_to_pass])}]
+"""
+        with open(os.path.join(tmpdir, "Dockerfile"), "w") as f:
+            f.write(dockerfile_content)
+            
+        tqdm.write("  -> Building and running Docker evaluation...")
+        image_name = f"swe_eval_{task_id.lower().replace('__', '_')}"
         
         try:
-            import requests
-            PISTON_API_URL = os.environ.get('PISTON_API_URL', 'http://localhost:2000')
+            # Build
+            subprocess.run(["docker", "build", "-t", image_name, tmpdir], check=True, capture_output=True, text=True)
+            # Run
+            run_proc = subprocess.run(["docker", "run", "--rm", image_name], capture_output=True, text=True, timeout=120)
             
-            response = requests.post(f"{PISTON_API_URL}/api/v2/execute", json={
-                "language": "python",
-                "version": "3.11.0",
-                "files": [{"content": final_code}],
-                "stdin": stdin
-            }, timeout=10)
-            
-            result = response.json()
-            if 'message' in result:
-                raise Exception(result['message'])
-                
-            run_data = result.get('run', {})
-            actual = run_data.get('stdout', '').strip()
-            passed = (actual == expected)
+            output = run_proc.stdout + "\n" + run_proc.stderr
+            passed = (run_proc.returncode == 0)
             
             test_results.append(TestResult(
-                stdin=stdin,
-                expected=expected,
-                actual=actual,
-                error=run_data.get('stderr', '') if not passed else None,
+                stdin="pytest " + test_files_str,
+                expected="pass",
+                actual=output[:1000],
+                error=None if passed else output[:1000],
                 passed=passed
             ))
             if not passed:
                 error_type = "wrong_answer"
-        except Exception as e:
+                
+        except subprocess.TimeoutExpired:
             test_results.append(TestResult(
-                stdin=stdin,
-                expected=expected,
-                actual=str(e),
-                error=str(e),
-                passed=False
+                stdin="pytest", expected="pass", actual="timeout", error="timeout", passed=False
             ))
             error_type = "runtime_error"
+        except subprocess.CalledProcessError as e:
+            test_results.append(TestResult(
+                stdin="docker build", expected="pass", actual=str(e), error=e.stderr[:1000] if e.stderr else str(e), passed=False
+            ))
+            error_type = "runtime_error"
+        except Exception as e:
+            test_results.append(TestResult(
+                stdin="docker run", expected="pass", actual=str(e), error=str(e), passed=False
+            ))
+            error_type = "runtime_error"
+            
+        subprocess.run(["docker", "rmi", image_name], capture_output=True)
                 
     latency_ms = int((time.time() - start_time) * 1000)
     tests_passed = sum(1 for t in test_results if t.passed)

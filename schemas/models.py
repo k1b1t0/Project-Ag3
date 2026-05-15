@@ -8,9 +8,15 @@ class TestCase(BaseModel):
 class Task(BaseModel):
     task_id: str
     question_id: str
+    repo: str
+    base_commit: str
+    version: str
+    environment_setup_commit: str
+    test_patch: str
     problem: str
     difficulty: str
-    test_cases: List[TestCase]
+    fail_to_pass: List[str]
+    pass_to_pass: List[str]
 
 class TestResult(BaseModel):
     stdin: str

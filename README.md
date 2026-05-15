@@ -7,8 +7,8 @@ Framework đánh giá toàn diện dành cho các AI Agent sinh code, tích hợ
 | Layer | Module | Trạng thái | Ghi chú |
 | :--- | :--- | :--- | :--- |
 | **1. Specification** | `spec_eval.py` | 🟡 WIP / Mock | Hiện tại dùng điểm cố định (0.8). |
-| **2. Design** | `design_eval.py` | 🟡 Cơ bản | Có gọi LLM Judge nhưng logic parse còn đơn giản. |
-| **3. Connecting** | `connection_eval.py` | ✅ Hoàn thiện | Tính toán dựa trên tỉ lệ thành công của Tool Calls. |
+| **2. Design** | `design_eval.py` | 🟡 WIP / Mock | Hiện tại dùng điểm cố định (0.8). |
+| **3. Connecting** | `connection_eval.py` | 🟡 Hoàn thiện | Tính toán dựa trên tỉ lệ thành công của Tool Calls nhưng chưa có Tool cụ thể trong test. |
 | **4. Execution** | `execution_eval.py` | ✅ Hoàn thiện | Chấm điểm code thực tế qua Piston API (Python 3.13). |
 | **5. Evaluation** | `evaluation_eval.py` | ✅ Hoàn thiện | Tổng hợp điểm, phân loại lỗi và xuất báo cáo Rich. |
 
