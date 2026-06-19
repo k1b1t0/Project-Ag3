@@ -32,5 +32,7 @@ node_modules/
 
 # Benchmarking scripts and temp folders
 run_benchmark.sh
+run_evaluation.sh
+log.txt
 result/data.js
 result/*.csv
