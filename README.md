@@ -92,6 +92,33 @@ npx jest tests/p1-test.js
 
 ---
 
+## 📊 Xem báo cáo trực quan (Dashboard Report)
+
+Hệ thống cung cấp một bảng điều khiển (Dashboard) trực quan để phân tích, so sánh hiệu năng của 13 skill dưới dạng biểu đồ, bảng xếp hạng và lưới bản đồ nhiệt (Heatmap):
+
+### Bước 1: Tổng hợp dữ liệu từ các file logs
+Chạy lệnh sau để tự động quét toàn bộ thư mục `logs/` và xuất cơ sở dữ liệu tổng hợp:
+```bash
+pnpm report
+```
+Dữ liệu tổng hợp sẽ được lưu vào file `result/data.js`.
+
+### Bước 2: Mở giao diện Dashboard
+Bạn chỉ cần mở trực tiếp file `result/index.html` bằng trình duyệt Web bất kỳ trên hệ thống (không cần chạy web server):
+```bash
+# Mở trực tiếp bằng trình duyệt trên Linux:
+xdg-open result/index.html
+```
+
+#### Các tính năng trên giao diện:
+- **Heatmap Grid**: Bản đồ nhiệt thể hiện trực quan Pass Rate của 13 skills x 5 bài toán (Xanh = Đạt 100%, Vàng = Đạt một phần, Đỏ = Trượt hoặc lỗi cú pháp, Xám = Chưa chạy).
+- **Bộ 4 chỉ số tổng hợp (Cards)**: Hiển thị ngay Skill tốt nhất, Tỉ lệ pass trung bình, Tổng API tokens tiêu thụ, và Tổng số lượt chạy hoàn hảo.
+- **Biểu đồ Chart.js**: Biểu đồ so sánh tỉ lệ pass, chỉ số bảo trì (Maintainability Index), thời gian suy luận (Inference Speed) và lượng token tiêu thụ của từng skill.
+- **Bảng xếp hạng thông minh (Summary Table)**: Cho phép sắp xếp động theo mọi trường (Pass Rate, Số bài giải được, Thời gian chạy, Số lượng Token, Complexity...) bằng cách nhấn vào tiêu đề cột.
+- **Bảng chi tiết từng bài toán**: Phân tích chi tiết mức độ đáp ứng tiêu chuẩn của từng skill đối với từng bài toán (ví dụ: có sử dụng đúng hằng số timeout không, hàm có bị quá phức tạp không).
+
+---
+
 ## 📈 Kết quả đầu ra (Output Logs)
 
 - **Thư mục `ag3/`**: Chứa báo cáo tổng hợp mới nhất cho từng task (ví dụ `test_results_TASK_01_worker.json`).
