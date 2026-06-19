@@ -29,3 +29,6 @@ plan/
 
 node_modules/
 .agents/
+
+# Benchmarking scripts and temp folders
+run_benchmark.sh
