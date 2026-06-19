@@ -44,6 +44,35 @@ pnpm evaluate --skill outside-skill-02
 - `--promptTokens <count>`: Số lượng token đầu vào.
 - `--completionTokens <count>`: Số lượng token đầu ra do Model sinh.
 
+### ⚡ 2. Chạy Benchmark Tự Động Hàng Loạt (Multi-Skill Benchmark Orchestrator)
+
+Để chạy đánh giá tự động cho nhiều skill (trong số 13 skill nằm tại `.agents/skills`) và cả 5 bài toán mà không để rò rỉ ngữ cảnh (phương pháp cô lập tuyệt đối):
+
+```bash
+./run_benchmark.sh [số_lượng_skill_muốn_chạy]
+```
+
+Ví dụ:
+- Chạy thử nghiệm **1 skill đầu tiên** (TASK_01 đến TASK_05):
+  ```bash
+  ./run_benchmark.sh 1
+  ```
+- Chạy toàn bộ **13 skill**:
+  ```bash
+  ./run_benchmark.sh
+  ```
+
+#### Quy trình cô lập của `run_benchmark.sh`:
+1. Sao lưu tạm thời toàn bộ tài nguyên kiểm thử (`tests/`, `evaluate.js`) và các skill ra ngoài thư mục `/home/kibito/Downloads/ag3-temp` để tránh AI "đọc trộm" test suite.
+2. Với mỗi bài toán:
+   - Dọn sạch workspace bằng `git reset --hard HEAD` và `git clean -fd`.
+   - Copy file `worker-template.js` thành `worker.js`.
+   - Chỉ chép duy nhất cấu hình của skill đang chạy vào thư mục `.agents/skills` để AI không biết các skill khác.
+   - Gọi `agy` (Antigravity CLI) hoàn thiện code.
+   - Khôi phục bộ kiểm thử và thực hiện đánh giá tĩnh + động.
+   - Di chuyển kết quả code đã hoàn thiện và file log ra thư mục `/home/kibito/Downloads/ag3-temp` (dưới dạng `worker-X-Y.js`).
+3. Khôi phục hoàn toàn workspace về trạng thái sạch sẽ ban đầu sau khi kết thúc.
+
 ---
 
 ### 🧪 2. Chạy Kiểm Thử Chức Năng (Jest Tests)
