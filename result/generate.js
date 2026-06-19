@@ -21,7 +21,6 @@ const reportFiles = files.filter(f => f.startsWith('report-') && f.endsWith('.js
 console.log(`🔍 Found ${reportFiles.length} raw report files in logs/`);
 
 // Group reports by Skill and Task, choosing the latest by filename timestamp
-// Filename format: report-X-Y-hhmmss.json
 const reportMap = {};
 
 for (const file of reportFiles) {
@@ -174,7 +173,7 @@ for (const skill of skills) {
 
     // Compute summary averages
     if (validTasksCount > 0) {
-        processedData.skills[skill].summary.averagePassRate = Math.round(totalPassRate / 5); // Average over all 5 tasks
+        processedData.skills[skill].summary.averagePassRate = Math.round(totalPassRate / 5);
         processedData.skills[skill].summary.averageInferenceTimeMs = Math.round(sumInferenceTime / validTasksCount);
         processedData.skills[skill].summary.averageMaintainability = Math.round(sumMaintainability / validTasksCount);
         processedData.skills[skill].summary.averageComplexity = Math.round(sumComplexity / validTasksCount);
@@ -187,7 +186,7 @@ for (const skill of skills) {
     });
 }
 
-// Write the output as a data.js file
+// 1. Write the output as a data.js file
 const outputJsPath = path.join(RESULT_DIR, 'data.js');
 const fileContent = `// Automatically generated benchmark database. Do not edit manually.
 const BENCHMARK_DATA = ${JSON.stringify(processedData, null, 2)};
@@ -196,5 +195,31 @@ if (typeof module !== 'undefined' && module.exports) {
 }
 `;
 fs.writeFileSync(outputJsPath, fileContent, 'utf8');
-
 console.log(`📊 Benchmark data aggregated and saved to: ${outputJsPath}`);
+
+// 2. Generate overall summary.csv
+const summaryCsvPath = path.join(RESULT_DIR, 'summary.csv');
+let summaryCsvContent = 'Skill ID,Average Pass Rate (%),Tasks Solved (out of 5),Compile Fails,Average Inference Time (ms),Total Tokens,Average Maintainability Index,Average Complexity\n';
+processedData.summaryTable.forEach(row => {
+    const totalTokens = row.totalPromptTokens + row.totalCompletionTokens;
+    summaryCsvContent += `Skill ${row.skillId},${row.averagePassRate},${row.totalSolved},${row.totalCompileFailed},${row.averageInferenceTimeMs},${totalTokens},${row.averageMaintainability},${row.averageComplexity}\n`;
+});
+fs.writeFileSync(summaryCsvPath, summaryCsvContent, 'utf8');
+console.log(`📄 Summary CSV report written to: ${summaryCsvPath}`);
+
+// 3. Generate five task-specific CSV files
+for (const task of tasks) {
+    const taskCsvPath = path.join(RESULT_DIR, `task${task}.csv`);
+    let taskCsvContent = 'Skill ID,Compilation,Pass Rate (%),Passed Tests,Total Tests,Inference Time (ms),Prompt Tokens,Completion Tokens,Complexity,Maintainability Index,ESLint Issues,Timeout Constants Check,Modularized\n';
+    
+    processedData.taskDetails[task].forEach(row => {
+        const compStatus = row.hasRun ? (row.compilationSuccess ? 'Success' : 'Failed') : 'No Run';
+        const timeoutStatus = row.useTimeoutConstants ? 'Pass' : 'Fail';
+        const modStatus = row.modularized ? 'Yes' : 'No';
+        taskCsvContent += `Skill ${row.skillId},${compStatus},${row.passRate},${row.passedTests},${row.totalTests},${row.inferenceTimeMs},${row.promptTokens},${row.completionTokens},${row.cyclomaticComplexity},${row.maintainabilityIndex},${row.securityIssues},${timeoutStatus},${modStatus}\n`;
+    });
+    
+    fs.writeFileSync(taskCsvPath, taskCsvContent, 'utf8');
+    console.log(`📄 Task ${task} CSV report written to: ${taskCsvPath}`);
+}
+console.log('✅ CSV generation completed successfully.');
