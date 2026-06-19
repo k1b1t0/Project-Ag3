@@ -36,3 +36,4 @@ run_evaluation.sh
 log.txt
 result/data.js
 result/*.csv
+logs-legacy
