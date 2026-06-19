@@ -11,6 +11,9 @@ explain.md
 Walkthrough.md
 data/fetched_tasks.json
 
+*logs/
+old_repo/
+
 # Keep folder structure but ignore all files inside
 eval_logs/codes/*
 !eval_logs/codes/.gitkeep
@@ -20,3 +23,9 @@ eval_logs/runs/*
 !eval_logs/runs/.gitkeep
 eval_results/*
 !eval_results/.gitkeep
+
+explain
+plan/
+
+node_modules/
+.agents/

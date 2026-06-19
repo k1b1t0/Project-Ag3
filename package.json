@@ -1,0 +1,29 @@
+{
+  "name": "ag3-benchmark",
+  "version": "1.0.0",
+  "description": "Benchmark problems for AI agent evaluation",
+  "main": "index.js",
+  "scripts": {
+    "test": "jest",
+    "evaluate": "node evaluate.js"
+  },
+  "dependencies": {
+    "acorn": "^8.11.3",
+    "amqplib": "^0.10.4",
+    "axios": "^1.6.8",
+    "escomplex": "2.0.0-alpha",
+    "esprima": "^4.0.1"
+  },
+  "devDependencies": {
+    "eslint": "^8.57.0",
+    "eslint-plugin-security": "^2.1.1",
+    "eslint-plugin-sonarjs": "^0.25.1",
+    "jest": "^29.7.0"
+  },
+  "jest": {
+    "testMatch": [
+      "<rootDir>/tests/**/*-test.js",
+      "<rootDir>/tests/**/?(*.)+(spec|test).[tj]s?(x)"
+    ]
+  }
+}

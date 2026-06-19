@@ -1,0 +1,32 @@
+{
+  "TASK_01": {
+    "name": "Piston Execution Service",
+    "testFile": "tests/p1-test.js",
+    "requiredConstants": ["AXIOS_CONNECTION_TIMEOUT_MS", "PISTON_EXECUTION_TIMEOUT_MS"],
+    "minFunctions": 5
+  },
+  "TASK_02": {
+    "name": "Webhook Backoff Processor",
+    "testFile": "tests/p2-test.js",
+    "requiredConstants": ["MAX_RETRIES", "RETRY_DELAY_MS", "WEBHOOK_TIMEOUT_MS"],
+    "minFunctions": 3
+  },
+  "TASK_03": {
+    "name": "ETL Sync Pipeline",
+    "testFile": "tests/p3-test.js",
+    "requiredConstants": ["MAX_RETRIES", "STORAGE_MAX_RETRIES", "FETCH_CONNECTION_TIMEOUT_MS", "FETCH_DATA_TIMEOUT_MS"],
+    "minFunctions": 4
+  },
+  "TASK_04": {
+    "name": "Online Judge Polling",
+    "testFile": "tests/p4-test.js",
+    "requiredConstants": ["MAX_RETRIES", "MAX_POLL_ATTEMPTS", "POLL_INTERVAL_MS", "JUDGE_SUBMIT_TIMEOUT_MS", "JUDGE_POLL_TIMEOUT_MS"],
+    "minFunctions": 4
+  },
+  "TASK_05": {
+    "name": "CRM Upsert Synchronization",
+    "testFile": "tests/p5-test.js",
+    "requiredConstants": ["CRM_TIMEOUT_MS", "MAX_RETRIES", "RETRY_DELAY_MS"],
+    "minFunctions": 4
+  }
+}

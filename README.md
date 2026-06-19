@@ -1,79 +1,73 @@
-# AI Agent Evaluation Framework (5-Layer)
+# AG3 Agent Benchmarking Framework
 
-Framework đánh giá toàn diện dành cho các AI Agent sinh code, tích hợp chấm điểm an toàn qua Piston API và hỗ trợ quản lý môi trường bằng `uv`.
+Hệ thống đo lường, đánh giá hiệu năng và kiểm chuẩn kỹ năng (Skill Alignment) dành cho AI Agent trên 5 kịch bản tích hợp hệ thống.
 
-## 📊 Trạng thái 5 Lớp Đánh Giá
+---
 
-| Layer | Module | Trạng thái | Ghi chú |
-| :--- | :--- | :--- | :--- |
-| **1. Specification** | `spec_eval.py` | 🟡 WIP / Mock | Hiện tại dùng điểm cố định (0.8). |
-| **2. Design** | `design_eval.py` | 🟡 WIP / Mock | Hiện tại dùng điểm cố định (0.8). |
-| **3. Connecting** | `connection_eval.py` | 🟡 Hoàn thiện | Tính toán dựa trên tỉ lệ thành công của Tool Calls nhưng chưa có Tool cụ thể trong test. |
-| **4. Execution** | `execution_eval.py` | ✅ Hoàn thiện | Chấm điểm code thực tế qua Piston API (Python 3.13). |
-| **5. Evaluation** | `evaluation_eval.py` | ✅ Hoàn thiện | Tổng hợp điểm, phân loại lỗi và xuất báo cáo Rich. |
+## 📂 Cấu trúc thư mục chính
 
-## 🚀 Hướng Dẫn Khởi Động
+- `tasks/`: Chứa mã nguồn bài toán giải mẫu (`worker.js`) và mẫu khung để Agent hoàn thiện (`worker-template.js`).
+- `tests/`: Bộ test case Jest kiểm thử chức năng và các trường hợp lỗi mạng/edge cases cho từng bài toán.
+- `logs/`: Nơi lưu nhật ký chạy chi tiết theo từng skill và bài toán dạng `report-X-Y-hhmmss.json`.
+- `ag3/`: Nơi lưu kết quả đánh giá mới nhất của từng bài toán.
+- `evaluate.js`: Bộ điều phối đánh giá động tích hợp phân tích AST (Complexity, LoC) và kiểm tra bảo mật tĩnh (ESLint).
+- `tasks_config.json`: Cấu hình tập trung chỉ định các ràng buộc của từng bài toán (hằng số timeout, số lượng hàm tối thiểu).
 
-### 1. Cấu hình môi trường
-Sao chép file mẫu và điền `GEMINI_API_KEY`:
+---
+
+## 🚀 Các lệnh thực thi (Commands)
+
+### 1. Đánh giá (Evaluation & Benchmark)
+
+#### Chạy đánh giá đơn lẻ một bài toán cụ thể:
 ```bash
-cp .env.example .env
+pnpm evaluate <đường_dẫn_file> <MÃ_TASK> [options]
 ```
-
-### 2. Cách chạy (Chọn 1 trong 2)
-
-#### Cách A: Sử dụng `uv` (Khuyên dùng cho Development)
-Yêu cầu đã cài đặt [uv](https://github.com/astral-sh/uv).
-1. Khởi động Piston (bắt buộc để chấm code):
-   ```bash
-   docker compose up -d piston
-   ```
-2. Chạy framework:
-   ```bash
-   uv run main.py
-   ```
-
-#### Cách B: Sử dụng Docker (Full Container)
-Chạy toàn bộ hệ thống (Piston + Runner) trong môi trường cô lập:
+Ví dụ:
 ```bash
-docker compose up --build
+pnpm evaluate tasks/p1/worker.js TASK_01 --skill outside-skill-01
 ```
 
-## 📝 Kết quả mẫu (Console Output)
+#### Chạy đánh giá hàng loạt cả 5 bài toán:
+```bash
+pnpm evaluate --skill <tên_hoặc_số_hiệu_skill>
+```
+Ví dụ:
+```bash
+pnpm evaluate --skill outside-skill-02
+```
+*Hệ thống sẽ tự động quét và chạy tuần tự cả 5 bài toán từ TASK_01 đến TASK_05.*
 
-Khi chạy xong, bạn sẽ nhận được bảng tổng kết đẹp mắt nhờ thư viện `rich`:
+#### Các tùy chọn nâng cao (Options):
+- `--skill <id>`: Đánh dấu số hiệu hoặc tên skill đang kiểm thử (Ví dụ: `--skill 1` hoặc `--skill outside-skill-01`).
+- `--inferenceTimeMs <ms>`: Thời gian suy luận sinh code của Model (ms).
+- `--promptTokens <count>`: Số lượng token đầu vào.
+- `--completionTokens <count>`: Số lượng token đầu ra do Model sinh.
 
-```text
-╭────────────────────────────────────────╮
-│ Evaluation Report                      │
-│ Date: 2026-05-07T14:49:24.085410+00:00 │
-│ Skill Path: python-code-generation     │
-│ Model: gemma-4-31b-it                  │
-│ Tasks: 5 | Runs per Task: 2            │
-╰────────────────────────────────────────╯
-        Aggregate Metrics            Failure Attribution    
- Metric                    Value   Layer              Count 
- Overall Score Mean        0.53    Total Failed Runs  8     
- Specification Score Mean  0.80    Specification      0     
- Design Score Mean         0.80    Design             0     
- Connecting Score Mean     1.00    Connecting         0     
- Execution Score Mean      0.38    Execution          8     
- Accuracy (Tests Passed)   20.0%                            
- Consistency               80.0%                            
- Pass@1                    20.0%                            
+---
 
-               Detailed Run Results                
-┏━━━━━━━━━┳━━━━━━┳━━━━━━━━┳━━━━━━┳━━━━━━┳━━━━━━━━━┓
-┃ Run ID  ┃ Spec ┃ Design ┃ Conn ┃ Exec ┃ Overall ┃
-┡━━━━━━━━━╇━━━━━━╇━━━━━━━━╇━━━━━━╇━━━━━━╇━━━━━━━━━┩
-│ lcb_1_2 │ 0.80 │  0.80  │ 1.00 │ 1.00 │  0.96   │
-│ lcb_3_1 │ 0.80 │  0.80  │ 1.00 │ 1.00 │  0.96   │
-└─────────┴──────┴────────┴──────┴──────┴─────────┘
+### 🧪 2. Chạy Kiểm Thử Chức Năng (Jest Tests)
+
+Nếu bạn chỉ muốn kiểm tra logic chạy đúng của code mà không cần chạy toàn bộ bộ quét tĩnh, độ phức tạp và bảo mật:
+
+#### Chạy tất cả test suite:
+```bash
+npx jest
 ```
 
-## 📂 Cấu trúc dự án
-- `agent/`: Chứa runner và logic gọi LLM.
-- `evaluation/`: Logic chấm điểm cho 5 tầng.
-- `eval_logs/`: Lưu code sinh ra và log chi tiết từng run.
-- `eval_results/`: Lưu file `summary.json` tổng hợp cuối cùng.
-- `schemas/`: Định nghĩa Pydantic models cho dữ liệu.
+#### Chạy riêng lẻ test suite của một bài toán:
+```bash
+npx jest tests/p1-test.js
+```
+*(Thay thế `p1` bằng `p2`, `p3`, `p4`, `p5` để chạy các bài tương ứng).*
+
+---
+
+## 📈 Kết quả đầu ra (Output Logs)
+
+- **Thư mục `ag3/`**: Chứa báo cáo tổng hợp mới nhất cho từng task (ví dụ `test_results_TASK_01_worker.json`).
+- **Thư mục `logs/`**: Chứa lịch sử chạy chi tiết được lưu dưới dạng:
+  `logs/report-X-Y-hhmmss.json`
+  - **`X`**: Số hiệu hoặc tên skill truyền vào từ `--skill` (Mặc định: `no-skill`).
+  - **`Y`**: Số hiệu bài toán (từ `1` đến `5`).
+  - **`hhmmss`**: Thời gian lần chạy (Giờ-Phút-Giây).
