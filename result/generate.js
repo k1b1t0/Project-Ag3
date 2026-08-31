@@ -24,10 +24,10 @@ console.log(`🔍 Found ${reportFiles.length} raw report files in logs/`);
 const reportMap = {};
 
 for (const file of reportFiles) {
-    const parts = file.split('-');
-    if (parts.length < 4) continue;
-    const skill = parts[1]; // e.g. "01"
-    const task = parts[2];  // e.g. "1"
+    const match = file.match(/^report-(.+)-([1-5])-([0-9]{6})\.json$/);
+    if (!match) continue;
+    const skill = match[1];
+    const task = match[2];
     const key = `${skill}-${task}`;
     
     const filePath = path.join(LOGS_DIR, file);
@@ -44,7 +44,16 @@ for (const file of reportFiles) {
     }
 }
 
-const skills = Array.from({ length: 13 }, (_, i) => String(i + 1).padStart(2, '0'));
+const skillSet = new Set();
+for (const val of Object.values(reportMap)) {
+    skillSet.add(val.skill);
+}
+if (skillSet.size === 0) {
+    for (let i = 1; i <= 13; i++) {
+        skillSet.add(String(i).padStart(2, '0'));
+    }
+}
+const skills = Array.from(skillSet).sort();
 const tasks = [1, 2, 3, 4, 5];
 const taskNames = {
     1: 'AXIOS Timeout Config (TASK_01)',
@@ -222,4 +231,66 @@ for (const task of tasks) {
     fs.writeFileSync(taskCsvPath, taskCsvContent, 'utf8');
     console.log(`📄 Task ${task} CSV report written to: ${taskCsvPath}`);
 }
+
+// 4. Generate consolidated metrics.csv showing average metrics over all 5 tasks for each Skill ID
+const metricsCsvPath = path.join(RESULT_DIR, 'metrics.csv');
+const rootMetricsCsvPath = path.resolve(__dirname, '../metrics.csv');
+let metricsCsvContent = 'Skill ID,Compile Success Rate (%),Average Pass Rate (%),Average Passed Tests,Average Total Tests,Average Inference Time (ms),Average Prompt Tokens,Average Completion Tokens,Average Complexity,Average Maintainability Index,Average SonarJS/Security Issues,Timeout Constants Check Pass Rate (%),Modularization Rate (%)\n';
+
+for (const skill of skills) {
+    let compileSuccesses = 0;
+    let totalPassRate = 0;
+    let totalPassed = 0;
+    let totalTests = 0;
+    let totalInferenceTime = 0;
+    let totalPromptTokens = 0;
+    let totalCompletionTokens = 0;
+    let totalComplexity = 0;
+    let totalMaintainability = 0;
+    let totalSecurityIssues = 0;
+    let timeoutConstantsPasses = 0;
+    let modularizedCount = 0;
+
+    for (const task of tasks) {
+        const row = processedData.skills[skill].tasks[task];
+        if (row && row.hasRun) {
+            if (row.compilationSuccess) {
+                compileSuccesses++;
+                totalPassRate += row.passRate;
+                totalPassed += row.passedTests;
+                totalTests += row.totalTests;
+                totalComplexity += row.cyclomaticComplexity;
+                totalMaintainability += row.maintainabilityIndex;
+                totalSecurityIssues += row.securityIssues;
+            }
+            totalInferenceTime += row.inferenceTimeMs;
+            totalPromptTokens += row.promptTokens;
+            totalCompletionTokens += row.completionTokens;
+            if (row.useTimeoutConstants) timeoutConstantsPasses++;
+            if (row.modularized) modularizedCount++;
+        }
+    }
+
+    const compileRate = Math.round((compileSuccesses / 5) * 100);
+    const avgPassRate = Math.round(totalPassRate / 5);
+    const avgPassed = Number((totalPassed / 5).toFixed(1));
+    const avgTotal = Number((totalTests / 5).toFixed(1));
+    const avgInference = Math.round(totalInferenceTime / 5);
+    const avgPrompt = Math.round(totalPromptTokens / 5);
+    const avgCompletion = Math.round(totalCompletionTokens / 5);
+    
+    const validCount = compileSuccesses;
+    const avgComplexity = validCount > 0 ? Math.round(totalComplexity / validCount) : 0;
+    const avgMaintainability = validCount > 0 ? Math.round(totalMaintainability / validCount) : 0;
+    const avgSecurity = validCount > 0 ? Number((totalSecurityIssues / validCount).toFixed(1)) : 0;
+    
+    const timeoutPassRate = Math.round((timeoutConstantsPasses / 5) * 100);
+    const modRate = Math.round((modularizedCount / 5) * 100);
+
+    metricsCsvContent += `Skill ${skill},${compileRate}%,${avgPassRate}%,${avgPassed},${avgTotal},${avgInference},${avgPrompt},${avgCompletion},${avgComplexity},${avgMaintainability},${avgSecurity},${timeoutPassRate}%,${modRate}%\n`;
+}
+fs.writeFileSync(metricsCsvPath, metricsCsvContent, 'utf8');
+fs.writeFileSync(rootMetricsCsvPath, metricsCsvContent, 'utf8');
+console.log(`📄 Consolidated Averages Metrics CSV written to: ${metricsCsvPath} and ${rootMetricsCsvPath}`);
+
 console.log('✅ CSV generation completed successfully.');

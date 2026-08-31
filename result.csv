@@ -1,0 +1,15 @@
+Skill ID,Tên Skill gốc,Nguồn,GitHub Stars / Popularity,T1 (Timeout),T2 (Retry),T3 (ETL),T4 (OJ Poll),T5 (CRM Sync),Đánh giá chung
+00,Baseline (Control),Hệ thống gốc,N/A,100%,100%,100%,100%,100%,Hoàn hảo (Kiểm soát chuẩn)
+01,nodejs-backend-patterns,sickn33/antigravity-awesome-skills,41.7k GitHub stars,100%,80%,80%,60%,0%,Trung bình khá
+02,nodejs-expert,oimiragieo/agent-studio,30 GitHub stars,75%,80%,100%,100%,80%,"Khá tốt (Đạt điểm cao T5)"
+03,backend-architect,rmyndharis/antigravity-skills,903,50%,80%,100%,100%,0%,Khá
+04,nodejs,ulpi-io/skills,1,75%,0%,100%,80%,0%,Trung bình (Lỗi thư viện)
+05,backend-nodejs,diegosouzapw/awesome-omni-skill,48,0%,40%,80%,80%,80%,Trung bình (Lỗi cú pháp T1)
+06,nodejs-backend-patterns,wshobson/agents,37.2k,75%,100%,80%,0%,0%,Trung bình
+07,daoskills-nodejs-backend-patterns,LobeHub ReikiPlanet,0,0%,80%,100%,100%,0%,Khá (Lỗi cú pháp T1)
+08,code-review,OpenHands/extensions,118,100%,100%,80%,100%,0%,Khá tốt
+09,nodejs-backend-patterns,ovachiever/droid-tings,48,100%,100%,0%,80%,0%,Khá (Lỗi cú pháp T3)
+10,nodejs-development,manutej/luxor-claude-marketplace,60,100%,100%,80%,60%,0%,Khá tốt
+11,nodejs-backend,alinaqi/maggy,696,100%,100%,80%,100%,0%,Khá tốt
+12,nodejs-backend-patterns,Dokhacgiakhoa/antigravity-ide,458,75%,60%,80%,80%,80%,"Khá tốt (Đạt điểm cao T5)"
+13,nodejs-backend-patterns,aiskillstore/marketplace,376,100%,80%,80%,80%,0%,Khá tốt
